@@ -13,11 +13,19 @@ supported: the release writes its tag and its signers into them (Apple Team ID, 
 signer), and they install that release unless `--version`/`-Version` names another. The copies in
 the source repository have neither and print a loud warning; so does `FLEET_AGENT_ALLOW_UNSIGNED=1`.
 
-Every release's checksums are signed with **cosign, keyless**: no key exists. The
-release workflow signs them with its own GitHub identity, through Sigstore (a short-lived Fulcio
-certificate, logged in the public Rekor log), and the installers accept only a certificate for
-`https://github.com/davidhs-personal-projects/fleet-monitor/.github/workflows/release.yml@refs/tags/<the tag>`
-from the issuer `https://token.actions.githubusercontent.com`. Both installers need
+Every release's checksums are signed with **cosign, keyless**: no key exists. A
+workflow of the source repository signs them with its own GitHub identity, through Sigstore (a
+short-lived Fulcio certificate, logged in the public Rekor log), and the installers accept only a
+certificate for that workflow at the release's tag, from the issuer
+`https://token.actions.githubusercontent.com`:
+
+| Checksums | Built by | Identity |
+| -- | -- | -- |
+| `checksums.txt` (Linux, Windows) | CI, from the tag | `https://github.com/davidhs-personal-projects/fleet-monitor/.github/workflows/release.yml@refs/tags/<tag>` |
+| `checksums_darwin.txt` (macOS) | the maintainer's Mac | `…/.github/workflows/release-darwin.yml@refs/tags/<tag>` |
+
+The macOS identity says less: the archives the maintainer built on the Mac and named for that tag,
+not a build by CI. Both installers need
 [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) v3 or later
 (`brew install cosign`, `winget install Sigstore.Cosign`, or the binary from its releases); without
 it they refuse, unless `FLEET_AGENT_ALLOW_UNSIGNED=1` (`-AllowUnsigned`) accepts that knowingly.
@@ -28,7 +36,7 @@ Until the code-signing certificates exist, a release can ship Windows without
 Authenticode and macOS signed ad hoc (not notarized). Such a release says so in its title and notes,
 and the installers attached to it know it: they install with a loud warning, because the cosign
 signature above still proves that the files come from the release workflow of the source
-repository. To refuse such a build instead: `FLEET_AGENT_REQUIRE_CODESIGN=1` (macOS) or
+repository (for macOS: the Mac build the maintainer named, above). To refuse such a build instead: `FLEET_AGENT_REQUIRE_CODESIGN=1` (macOS) or
 `-RequireSignature` (Windows). Once a release pins a signer, its installers refuse anything else.
 
 macOS Gatekeeper: `install.sh` downloads with `curl`, which sets no quarantine flag, so the ad hoc
@@ -133,7 +141,8 @@ cosign verify-blob --bundle checksums.txt.sigstore.json \
   --certificate-identity "https://github.com/davidhs-personal-projects/fleet-monitor/.github/workflows/release.yml@refs/tags/$TAG" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-github-workflow-repository davidhs-personal-projects/fleet-monitor \
-  checksums.txt
+  --certificate-github-workflow-ref "refs/tags/$TAG" \
+  checksums.txt                     # macOS: checksums_darwin.txt with release-darwin.yml in the identity
 codesign -dv --verbose=4 fleet-agent                 # macOS: flags=0x10000(runtime), Developer ID or adhoc
 ```
 
