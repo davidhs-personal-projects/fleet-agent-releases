@@ -1,0 +1,16 @@
+Copyright (c) 2026 David Sutton. All rights reserved.
+
+This repository distributes the Fleet Monitor agent (fleet-agent) as compiled
+programs and installers. It contains no source code; the source code is
+proprietary and confidential and is not published.
+
+The fleet-agent programs and installers are proprietary. No license or other
+right to use, copy, modify, merge, publish, distribute, sublicense or sell
+them, in whole or in part, is granted, by implication or otherwise, except by a
+separate written agreement with the copyright holder.
+
+Third-party components included in the programs remain under their own
+licenses. Every release archive and package carries LICENSE, the third-party
+notices (THIRD_PARTY_NOTICES.md) and a licenses/ directory with the license
+texts of that code and of every Go module linked into the program, Go itself
+included.
